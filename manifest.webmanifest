@@ -1,0 +1,17 @@
+{
+  "name": "مرور أقسام الولادة — Maternity visit",
+  "short_name": "مرور الولادة",
+  "description": "دليل المرور الموحد على أقسام الولادة — يعمل دون إنترنت",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f8f8",
+  "theme_color": "#0f6e6e",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
