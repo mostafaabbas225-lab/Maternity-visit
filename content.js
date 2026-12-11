@@ -345,3 +345,64 @@ const QM_MANUAL = [
   ['qm4', ['التحريض عند 41 أسبوعًا فأكثر دون سبب مباشر للقيصرية (QM.4)', 'Induction at 41w+ without direct CS indication (QM.4)']],
   ['qm5', ['استخدام البارتوجرام في الطلق التلقائي (QM.5) من السجل', 'Partogram use in spontaneous labour (QM.5) from register']]
 ];
+
+/* ---------- dropdown lists ---------- */
+const GOVS = [
+  ['cairo', ['القاهرة', 'Cairo']], ['giza', ['الجيزة', 'Giza']], ['alex', ['الإسكندرية', 'Alexandria']],
+  ['qalyubia', ['القليوبية', 'Qalyubia']], ['sharqia', ['الشرقية', 'Sharqia']], ['dakahlia', ['الدقهلية', 'Dakahlia']],
+  ['gharbia', ['الغربية', 'Gharbia']], ['monufia', ['المنوفية', 'Monufia']], ['beheira', ['البحيرة', 'Beheira']],
+  ['kafrelsheikh', ['كفر الشيخ', 'Kafr El Sheikh']], ['damietta', ['دمياط', 'Damietta']], ['portsaid', ['بورسعيد', 'Port Said']],
+  ['ismailia', ['الإسماعيلية', 'Ismailia']], ['suez', ['السويس', 'Suez']], ['faiyum', ['الفيوم', 'Faiyum']],
+  ['benisuef', ['بني سويف', 'Beni Suef']], ['minya', ['المنيا', 'Minya']], ['asyut', ['أسيوط', 'Asyut']],
+  ['sohag', ['سوهاج', 'Sohag']], ['qena', ['قنا', 'Qena']], ['luxor', ['الأقصر', 'Luxor']], ['aswan', ['أسوان', 'Aswan']],
+  ['redsea', ['البحر الأحمر', 'Red Sea']], ['newvalley', ['الوادي الجديد', 'New Valley']], ['matrouh', ['مطروح', 'Matrouh']],
+  ['northsinai', ['شمال سيناء', 'North Sinai']], ['southsinai', ['جنوب سيناء', 'South Sinai']]
+];
+
+const INDICATIONS = [
+  ['arrest1', ['تعثر المرحلة الأولى', 'First-stage arrest']],
+  ['protracted', ['بطء تقدم الطور النشط', 'Protracted active phase']],
+  ['before5', ['«عدم تقدم» قبل 5 سم / طول الطور الكامن', '"No progress" before 5 cm / prolonged latent phase']],
+  ['arrest2', ['تعثر المرحلة الثانية', 'Second-stage arrest']],
+  ['distress', ['ضائقة الجنين', 'Fetal distress']],
+  ['failedind', ['فشل التحريض', 'Failed induction']],
+  ['breech', ['مجيء مقعدي', 'Breech']],
+  ['transverse', ['مجيء مستعرض أو مائل', 'Transverse or oblique lie']],
+  ['twins', ['توائم', 'Twins']],
+  ['macrosomia', ['جنين كبير مشتبه', 'Suspected macrosomia']],
+  ['cpd', ['عدم تناسب رأسي حوضي', 'Cephalopelvic disproportion']],
+  ['request', ['طلب السيدة', 'Maternal request']],
+  ['prevcs1', ['قيصرية سابقة واحدة', 'One previous CS']],
+  ['prevcs2', ['قيصريتان سابقتان أو أكثر', 'Two or more previous CS']],
+  ['praevia', ['مشيمة متقدمة', 'Placenta praevia']],
+  ['abruption', ['انفصال المشيمة', 'Placental abruption']],
+  ['fgr', ['تأخر نمو الجنين', 'Fetal growth restriction']],
+  ['htn', ['ارتفاع الضغط / تسمم الحمل', 'Hypertension / pre-eclampsia']],
+  ['infection', ['فيروس نقص المناعة أو هربس', 'HIV or herpes']],
+  ['hepatitis', ['التهاب الكبد بي أو سي', 'Hepatitis B or C']],
+  ['elderly', ['بكرية متقدمة في السن', 'Elderly primigravida']],
+  ['precious', ['حمل ثمين / حقن مجهري', 'Precious pregnancy / IVF']],
+  ['cord', ['التفاف الحبل السري', 'Cord around the neck']],
+  ['oligo', ['قلة السائل الأمنيوسي', 'Oligohydramnios']],
+  ['prom', ['تمزق الأغشية المبكر', 'Prelabour rupture of membranes']],
+  ['postterm', ['تجاوز موعد الولادة', 'Post-term']],
+  ['gdm', ['سكري الحمل', 'Gestational diabetes']],
+  ['notengaged', ['عدم دخول الرأس في الحوض', 'Non-engaged head']],
+  ['obesity', ['سمنة مفرطة', 'Severe obesity']],
+  ['none', ['لا يوجد سبب مدوَّن', 'No indication recorded']],
+  ['other', ['أخرى (اكتب)', 'Other (type)']]
+];
+
+const ROLES = [
+  ['director', ['مدير المستشفى', 'Hospital director']],
+  ['meddir', ['مدير الشؤون الطبية', 'Medical director']],
+  ['head', ['رئيس قسم النساء والتوليد', 'Head of OB/GYN']],
+  ['oncall', ['طبيب النوبة', 'Doctor on duty']],
+  ['nursedir', ['مديرة التمريض', 'Nursing director']],
+  ['nursesup', ['مشرفة تمريض القسم', 'Ward nursing supervisor']],
+  ['midwife', ['قابلة', 'Midwife']],
+  ['quality', ['مسؤول الجودة', 'Quality officer']],
+  ['stats', ['مسؤول الإحصاء', 'Statistics officer']],
+  ['fp', ['مسؤول تنظيم الأسرة', 'Family planning officer']],
+  ['records', ['مسؤول الأرشيف', 'Records officer']]
+];

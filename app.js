@@ -26,7 +26,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 function newVisit() {
   const v = {
     id: 'v' + Date.now().toString(36), created: Date.now(), updated: Date.now(),
-    info: { date: today(), mode: '3h' }, timer: {}, avail: {}, robson: {}, stats: {}, logic: {},
+    info: { date: today(), mode: '3h', reviewer: (visits[0] && visits[0].info && visits[0].info.reviewer) || '' }, timer: {}, avail: {}, robson: {}, stats: {}, logic: {},
     sample: { method: 'rand' }, files: [], ppfp: {}, ppfpChk: {}, ward: {}, live: '', interviews: [{}, {}],
     staff: '', triang: {}, qm: {}, who: {}, findings: [], strengths: ''
   };
@@ -68,6 +68,40 @@ function sel(path, options) {
   const v = getP(V(), path);
   return `<select data-path="${path}" data-type="str"><option value=""></option>${options.map(([val, lab]) => `<option value="${esc(val)}"${v === val ? ' selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
 }
+/* dropdown from a [key, [ar, en]] list */
+function selL(path, list, o = {}) {
+  const v = getP(V(), path);
+  return `<select data-path="${path}" data-type="str"${o.rerender ? ' data-rerender="1"' : ''}><option value="">${esc(o.ph || (lang === 'ar' ? 'اختر…' : 'Choose…'))}</option>${list.map(([k, t]) => `<option value="${esc(k)}"${v === k ? ' selected' : ''}>${esc(L(t))}</option>`).join('')}</select>`;
+}
+/* dropdown of whole numbers 0..max */
+function selNum(path, max) {
+  const v = getP(V(), path);
+  const cur = v === '' || v == null ? '' : String(v);
+  let opts = `<option value="">–</option>`;
+  for (let i = 0; i <= max; i++) opts += `<option value="${i}"${cur === String(i) ? ' selected' : ''}>${i}</option>`;
+  return `<select class="ns" data-path="${path}" data-type="num">${opts}</select>`;
+}
+/* multi-select chips stored as an array */
+function multi(path, list) {
+  const arr = getP(V(), path) || [];
+  return `<div class="mchips">${list.map(([k, t]) => `<button type="button" class="chip mc${arr.includes(k) ? ' on' : ''}" data-act="toggle" data-path="${path}" data-v="${esc(k)}">${esc(L(t))}</button>`).join('')}</div>`;
+}
+const labOf = (list, key) => { const f = list.find(([k]) => k === key); return f ? L(f[1]) : (key || ''); };
+/* indication dropdown with "other" free text */
+function indSel(path) {
+  const v = getP(V(), path);
+  const known = !v || INDICATIONS.some(([k]) => k === v);
+  const sel = selL(path, INDICATIONS, { rerender: true });
+  const other = v === 'other' ? inp(path + 'Other', { ph: lang === 'ar' ? 'اكتب السبب' : 'Type the indication' }) : '';
+  const legacy = !known ? `<small class="gd">${esc(v)}</small>` : '';
+  return sel + other + legacy;
+}
+const indLabel = (f, k) => { const v = f[k]; if (!v) return ''; if (v === 'other') return f[k + 'Other'] || labOf(INDICATIONS, 'other'); return labOf(INDICATIONS, v); };
+const periodText = I => (I.periodFrom || I.periodTo) ? `${I.periodFrom || '…'} → ${I.periodTo || '…'}` : (I.period || '');
+const metText = I => [...(I.metList || []).map(k => labOf(ROLES, k)), I.met || ''].filter(Boolean).join('، ');
+const govText = I => labOf(GOVS, I.gov);
+const ownerText = f => f.o === 'other' ? (f.oOther || '') : labOf(ROLES, f.o);
+
 function tri(path, o = {}) {
   const v = getP(V(), path);
   const vals = o.vals || (o.noNA ? ['y', 'n'] : ['y', 'n', 'na']);
@@ -77,7 +111,7 @@ function tri(path, o = {}) {
 const field = (label, html) => `<label class="field"><span>${esc(label)}</span>${html}</label>`;
 const checkRow = (path, label, o) => `<div class="crow"><div class="clabel">${esc(label)}</div>${tri(path, o)}</div>`;
 const badge = (txt, cls) => `<span class="badge b-${cls}">${esc(txt)}</span>`;
-const card = (title, body, o = {}) => `<section class="card${o.cls ? ' ' + o.cls : ''}">${title ? `<h3>${esc(title)}</h3>` : ''}${body}</section>`;
+const card = (title, body, o = {}) => `<section class="card${o.cls ? ' ' + o.cls : ''}">${title ? `<h3>${o.raw ? title : esc(title)}</h3>` : ''}${body}</section>`;
 const tw = html => `<div class="tw">${html}</div>`;
 
 /* ---------- calculations ---------- */
@@ -264,23 +298,42 @@ function render() {
   refreshCalc(); updateTimerBar();
 }
 
-function header(inner) {
-  return `<header class="top"><div class="hrow">${inner}<button class="lang" data-act="lang">${lang === 'ar' ? 'EN' : 'ع'}</button></div></header>`;
+function header(inner, o = {}) {
+  return `<header class="top${o.cls ? ' ' + o.cls : ''}"><div class="hrow">${inner}<button class="lang" data-act="lang" aria-label="language">${lang === 'ar' ? 'EN' : 'ع'}</button></div>${o.extra || ''}</header>`;
+}
+const ICONS = {
+  info: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h4.5"/>',
+  s1: '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',
+  s2: '<path d="M4 6.5l1.8 1.8L9 5M4 13.5l1.8 1.8L9 12M12.5 7h7.5M12.5 14h7.5M4 20h16"/>',
+  s3: '<path d="M3 7.5A2 2 0 015 5.5h4l2 2h8a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+  s4: '<path d="M12 20s-7-4.4-7-9.8A4 4 0 0112 7.6a4 4 0 017 2.6C19 15.6 12 20 12 20z"/>',
+  s5: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 000-6h-4a3 3 0 010-6h6"/>',
+  s6: '<path d="M5.5 21V4M5.5 4.5h11l-2.2 4 2.2 4h-11"/>',
+  report: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>'
+};
+const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || ''}</svg>`;
+function progress(v) {
+  const R = robsonCalc(v);
+  const done = [!!v.info.hospital, R.anyN, (v.sample || {}).list && v.sample.list.length > 0, (v.files || []).length > 0,
+    num((v.ppfp || {}).fpWomen) != null, Object.values(v.ward || {}).some(w => w && (w.s || w.n)), whoTotal(v).any];
+  return done.filter(Boolean).length;
 }
 
 function renderHome() {
-  const list = visits.length ? visits.map(v => `
+  const list = visits.length ? visits.map(v => { const pr = progress(v); return `
     <div class="vitem">
       <button class="vopen" data-act="open" data-id="${v.id}">
-        <b>${esc(v.info.hospital || U('untitled'))}</b>
-        <small>${esc(v.info.date || '')} · ${(v.files || []).length} ${esc(U('files'))}</small>
+        <span class="vtop"><b>${esc(v.info.hospital || U('untitled'))}</b><span class="vdate">${esc(v.info.date || '')}</span></span>
+        <small>${esc([govText(v.info), v.info.sector === 'gov' ? U('sectorGov') : v.info.sector === 'priv' ? U('sectorPriv') : ''].filter(Boolean).join(' · '))}${(v.files || []).length ? ` · ${(v.files || []).length} ${esc(U('files'))}` : ''}</small>
+        <span class="bar"><i style="width:${Math.round(pr / 7 * 100)}%"></i></span>
       </button>
-      <button class="ghost danger" data-act="delvisit" data-id="${v.id}">${esc(U('del'))}</button>
-    </div>`).join('') : `<p class="muted">${esc(U('noVisits'))}</p>`;
-  return header(`<div class="htitle"><b>${esc(U('appName'))}</b><small>${esc(U('appSub'))}</small></div>`) + `
+      <button class="iconbtn danger" data-act="delvisit" data-id="${v.id}" aria-label="${esc(U('del'))}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg></button>
+    </div>`; }).join('') : `<div class="empty">${icon('s3')}<p>${esc(U('noVisits'))}</p></div>`;
+  return header(`<div class="brand">${icon('info')}</div><div class="htitle"><b>${esc(U('appName'))}</b><small>${esc(U('appSub'))}</small></div>`, { cls: 'hero',
+    extra: `<div class="herobody"><p>${esc(lang === 'ar' ? 'زيارة واحدة من ساعتين إلى ثلاث ساعات: الأرقام، ثم الملفات، ثم القسم.' : 'One visit of two to three hours: the numbers, then the files, then the ward.')}</p>
+      <button class="cta" data-act="newvisit">+ ${esc(U('newVisit'))}</button></div>` }) + `
   <main class="wrap">
-    <button class="primary big" data-act="newvisit">+ ${esc(U('newVisit'))}</button>
-    ${card(U('visits'), list)}
+    ${card(`${U('visits')} <span class="count">${visits.length}</span>`, list, { raw: true })}
     ${card('', `<p class="muted">${esc(U('savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p>
       <div class="btns"><button data-act="backup">${esc(U('backup'))}</button>
       <label class="btnlike">${esc(U('restore'))}<input type="file" accept="application/json,.json" data-act-change="restore" hidden></label></div>
@@ -290,13 +343,14 @@ function renderHome() {
 
 function renderVisit() {
   const v = V();
-  const nav = STEPS.map(s => `<button class="${state.step === s.id ? 'on' : ''}" data-act="step" data-step="${s.id}">${esc(L(s.nav))}</button>`).join('');
+  const nav = STEPS.map(s => `<button class="${state.step === s.id ? 'on' : ''}" data-act="step" data-step="${s.id}">${icon(s.id)}<span>${esc(L(s.nav))}</span></button>`).join('');
+  const si = STEPS.findIndex(s => s.id === state.step), dur = DURATIONS[v.info.mode || '3h'][si];
   const step = STEPS.find(s => s.id === state.step);
   let body = '';
   if (state.step === 's3' && state.fileIdx != null && v.files[state.fileIdx]) body = renderFile();
   else body = ({ info: renderInfo, s1: renderS1, s2: renderS2, s3: renderS3, s4: renderS4, s5: renderS5, s6: renderS6, report: renderReport })[state.step]();
   return header(`<button class="ghost" data-act="home">‹ ${esc(U('home'))}</button><div class="htitle"><b>${esc(v.info.hospital || U('untitled'))}</b><small id="timerbar"></small></div>`) +
-    `<main class="wrap"><h2>${esc(L(step.title))}</h2>${body}</main><nav class="steps">${nav}</nav>`;
+    `<main class="wrap"><div class="stephead"><span class="sicon">${icon(step.id)}</span><div><small>${si > 0 && si < 7 ? (lang === 'ar' ? 'المرحلة ' : 'Step ') + si : ''}</small><h2>${esc(L(step.title).replace(/^(المرحلة|Step) \d+:\s*/, ''))}</h2></div>${dur ? `<span class="dur">${dur} ${esc(U('min'))}</span>` : ''}</div>${body}</main><nav class="steps">${nav}</nav>`;
 }
 
 function renderInfo() {
@@ -306,11 +360,14 @@ function renderInfo() {
   return card('', `
     ${field(U('hospital'), inp('info.hospital'))}
     <div class="g2">${field(U('sector'), sel('info.sector', [['gov', U('sectorGov')], ['priv', U('sectorPriv')], ['other', U('sectorOther')]]))}
-    ${field(U('governorate'), inp('info.gov'))}</div>
+    ${field(U('governorate'), selL('info.gov', GOVS))}</div>
     <div class="g2">${field(U('date'), inp('info.date', { type: 'date' }))}
     ${field(U('reviewer'), inp('info.reviewer'))}</div>
-    ${field(U('period'), inp('info.period', { ph: U('periodPh') }))}
-    ${field(U('met'), area('info.met'))}`) +
+    <div class="fieldset"><span class="flabel">${esc(U('period'))}</span><div class="g2">
+      ${field(lang === 'ar' ? 'من' : 'From', inp('info.periodFrom', { type: 'date' }))}
+      ${field(lang === 'ar' ? 'إلى' : 'To', inp('info.periodTo', { type: 'date' }))}</div></div>
+    <div class="fieldset"><span class="flabel">${esc(U('met'))}</span>${multi('info.metList', ROLES)}
+      ${inp('info.met', { ph: lang === 'ar' ? 'آخرون (اختياري)' : 'Others (optional)' })}</div>`) +
     card(U('timer'), `
       <div class="crow"><div class="clabel">${esc(U('length'))}</div>${tri('info.mode', { vals: ['3h', '2h'], labels: { '3h': U('len3'), '2h': U('len2') } })}</div>
       <div class="btns">${v.timer.start ? `<button data-act="timerreset">${esc(U('resetTimer'))}</button>` : `<button class="primary" data-act="timerstart">${esc(U('startTimer'))}</button>`}</div>
@@ -379,7 +436,7 @@ function renderFile() {
       <div class="crow"><div class="clabel">${esc(U('missingFile'))}</div>${tri(`${P}.missing`, { vals: ['y'], labels: { y: U('yes') } })}</div>`);
   if (f.missing) return h + `<div class="btns"><button class="ghost danger" data-act="delfile">${esc(U('remove'))}</button></div>`;
   h += card(U('matchT'), `<div class="g2">${field(U('groupFile'), sel(`${P}.groupFile`, gopts))}${field(U('groupSheet'), sel(`${P}.groupSheet`, gopts))}</div>
-      ${isCS(f) ? `<div class="g2">${field(U('indFile'), inp(`${P}.indFile`))}${field(U('indSheet'), inp(`${P}.indSheet`))}</div>` : ''}
+      ${isCS(f) ? `<div class="g2">${field(U('indFile'), indSel(`${P}.indFile`))}${field(U('indSheet'), indSel(`${P}.indSheet`))}</div>` : ''}
       ${MATCH.map((t, k) => checkRow(`${P}.match.${k}`, L(t))).join('')}`);
   if (isCS(f)) {
     const r = classify(f.tree);
@@ -427,17 +484,18 @@ function renderS5() {
 
 function renderS6() {
   const v = V();
-  const who = WHO.map(([d, max], i) => `<tr><td>${i + 1}. ${esc(L(d))}</td><td class="n">${max}</td><td>${inp(`who.${i}.s`, { type: 'number', cls: 'ni', max })}</td><td>${inp(`who.${i}.e`, { ph: U('evidence') })}</td></tr>`).join('');
+  const who = WHO.map(([d, max], i) => `<div class="whorow"><div class="whohead"><span>${i + 1}. ${esc(L(d))}</span><span class="whosel">${selNum(`who.${i}.s`, max)}<small>/ ${max}</small></span></div>${inp(`who.${i}.e`, { ph: U('evidence') })}</div>`).join('');
   const qm = QM_MANUAL.map(([k, label]) => `<div class="crow"><div class="clabel">${esc(L(label))}</div><span class="nd">${inp(`qm.${k}.n`, { type: 'number', cls: 'ni', ph: U('num') })} / ${inp(`qm.${k}.d`, { type: 'number', cls: 'ni', ph: U('den') })}</span></div>`).join('');
   const fd = (v.findings || []).map((f, i) => `<div class="station">
       ${field(U('finding'), area(`findings.${i}.t`))}
       <div class="crow"><div class="clabel">${esc(U('grade'))}</div>${tri(`findings.${i}.g`, { vals: ['crit', 'maj', 'min'], labels: { crit: U('gCrit'), maj: U('gMaj'), min: U('gMin') } })}</div>
       ${field(U('action'), inp(`findings.${i}.a`))}
-      <div class="g2">${field(U('owner'), inp(`findings.${i}.o`))}${field(U('deadline'), inp(`findings.${i}.d`))}</div>
+      <div class="g2">${field(U('owner'), selL(`findings.${i}.o`, ROLES.concat([['other', [lang === 'ar' ? 'أخرى' : 'Other', 'Other']]]), { rerender: true }) + ((v.findings[i] || {}).o === 'other' ? inp(`findings.${i}.oOther`, { ph: U('owner') }) : ''))}
+      ${field(U('deadline'), inp(`findings.${i}.d`, { type: 'date' }))}</div>
       ${field(U('fuInd'), inp(`findings.${i}.k`))}
       <button class="ghost danger" data-act="delfinding" data-i="${i}">${esc(U('remove'))}</button></div>`).join('');
   return card(U('triang'), TRIANG.map((t, i) => checkRow(`triang.${i}`, L(t), { noNA: true })).join('')) +
-    card(U('whoT'), tw(`<table class="tbl"><thead><tr><th></th><th>${esc(U('maxScore'))}</th><th>${esc(U('score'))}</th><th>${esc(U('evidence'))}</th></tr></thead><tbody>${who}</tbody></table>`) + `<p class="big-num" data-calc="whototal"></p>`) +
+    card(U('whoT'), who + `<p class="big-num" data-calc="whototal"></p>`) +
     card(U('qmT'), qm) +
     card(U('findings'), fd + `<div class="btns"><button data-act="addfinding">+ ${esc(U('addFinding'))}</button></div>`) +
     card(U('strengths'), area('strengths'));
@@ -447,7 +505,7 @@ function renderS6() {
 function reportHTML(v) {
   const I = v.info, R = robsonCalc(v);
   const sector = I.sector === 'gov' ? U('sectorGov') : I.sector === 'priv' ? U('sectorPriv') : I.sector === 'other' ? U('sectorOther') : '';
-  const det = [[U('hospital'), I.hospital], [U('sector'), sector], [U('governorate'), I.gov], [U('date'), I.date], [U('reviewer'), I.reviewer], [U('period'), I.period], [U('met'), I.met], [U('length'), I.mode === '2h' ? U('len2') : U('len3')]]
+  const det = [[U('hospital'), I.hospital], [U('sector'), sector], [U('governorate'), govText(I)], [U('date'), I.date], [U('reviewer'), I.reviewer], [U('period'), periodText(I)], [U('met'), metText(I)], [U('length'), I.mode === '2h' ? U('len2') : U('len3')]]
     .map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b || '–')}</td></tr>`).join('');
   const ind = indicators(v).map(r => `<tr><td>${esc(L(r.label))}</td><td class="n">${r.mean ? `n = ${r.d}` : `${r.n == null ? '–' : r.n} / ${r.d == null ? '–' : r.d}`}</td><td class="n"><b>${fmt(r.p)}${r.p != null ? '%' : ''}</b></td></tr>`).join('');
   const who = WHO.map(([d, max], i) => { const w = (v.who || {})[i] || {}; return `<tr><td>${i + 1}. ${esc(L(d))}</td><td class="n">${max}</td><td class="n">${w.s == null || w.s === '' ? '–' : esc(w.s)}</td><td>${esc(w.e || '')}</td></tr>`; }).join('');
@@ -468,7 +526,7 @@ function reportHTML(v) {
   const fileRows = files.map(f => {
     const s = fileRowSummary(f);
     const type = f.type === 'vd' ? U('tVD') : f.type === 'rep' ? U('tRep') : U('tPrim');
-    return `<tr><td>${esc(f.code || '')}</td><td>${esc(type)}${f.missing ? ' (' + esc(U('missingFile')) + ')' : ''}</td><td>${esc(f.groupFile || '')} / ${esc(f.groupSheet || '')}</td><td>${esc(f.indFile || '')} / ${esc(f.indSheet || '')}</td>
+    return `<tr><td>${esc(f.code || '')}</td><td>${esc(type)}${f.missing ? ' (' + esc(U('missingFile')) + ')' : ''}</td><td>${esc(f.groupFile || '')} / ${esc(f.groupSheet || '')}</td><td>${esc(indLabel(f, 'indFile'))} / ${esc(indLabel(f, 'indSheet'))}</td>
       <td>${s.ms ? esc(U(s.ms === 'match' ? 'matchAll' : 'mismatch')) : ''}</td><td>${s.c ? esc(L(CLASSES[s.c].label)) : ''}</td><td class="n">${s.p == null ? '' : fmt(s.p, 0) + '%'}</td><td>${s.cr ? esc(U(s.cr)) : ''}</td><td>${esc(f.notes || '')}</td></tr>`;
   }).join('');
   const P = ppfpData(v);
@@ -476,7 +534,7 @@ function reportHTML(v) {
   const ward = STATIONS.map(([name], i) => { const w = (v.ward || {})[i] || {}; return `<tr><td>${esc(L(name))}</td><td>${w.s ? esc(U(w.s === 'y' ? 'yes' : w.s === 'n' ? 'no' : 'na')) : '–'}</td><td>${esc(w.n || '')}</td></tr>`; }).join('');
   const ivs = INTERVIEW_Q.map((q, k) => { const ans = [0, 1].map(w => ((v.interviews || [])[w] || {})[k]).filter(Boolean); return `<tr><td>${esc(L(q))}</td><td class="n">${ans.filter(a => a === 'y').length} / ${ans.length}</td></tr>`; }).join('');
   const gl = { crit: U('gCrit'), maj: U('gMaj'), min: U('gMin') };
-  const fd = (v.findings || []).map(f => `<tr><td>${esc(f.t || '')}</td><td>${esc(gl[f.g] || '')}</td><td>${esc(f.a || '')}</td><td>${esc(f.o || '')}</td><td>${esc(f.d || '')}</td><td>${esc(f.k || '')}</td></tr>`).join('');
+  const fd = (v.findings || []).map(f => `<tr><td>${esc(f.t || '')}</td><td>${esc(gl[f.g] || '')}</td><td>${esc(f.a || '')}</td><td>${esc(ownerText(f))}</td><td>${esc(f.d || '')}</td><td>${esc(f.k || '')}</td></tr>`).join('');
   const sec = (t, b) => b ? `<h3>${esc(t)}</h3>${b}` : '';
   return `<div class="report">
     <h1>${esc(lang === 'ar' ? 'تقرير زيارة إشرافية لقسم الولادة' : 'Maternity unit supervisory visit report')}</h1>
@@ -503,7 +561,7 @@ function workbook(v) {
   const XL = window.XLSX, wb = XL.utils.book_new();
   const add = (name, aoa, widths) => { const ws = XL.utils.aoa_to_sheet(aoa); if (widths) ws['!cols'] = widths.map(w => ({ wch: w })); XL.utils.book_append_sheet(wb, ws, name); };
   const I = v.info, R = robsonCalc(v), yn = a => a === 'y' ? U('yes') : a === 'n' ? U('no') : a === 'na' ? U('na') : '';
-  add(lang === 'ar' ? 'الزيارة' : 'Visit', [[U('hospital'), I.hospital || ''], [U('sector'), I.sector === 'gov' ? U('sectorGov') : I.sector === 'priv' ? U('sectorPriv') : I.sector === 'other' ? U('sectorOther') : ''], [U('governorate'), I.gov || ''], [U('date'), I.date || ''], [U('reviewer'), I.reviewer || ''], [U('period'), I.period || ''], [U('met'), I.met || ''], [U('length'), I.mode || '']], [30, 50]);
+  add(lang === 'ar' ? 'الزيارة' : 'Visit', [[U('hospital'), I.hospital || ''], [U('sector'), I.sector === 'gov' ? U('sectorGov') : I.sector === 'priv' ? U('sectorPriv') : I.sector === 'other' ? U('sectorOther') : ''], [U('governorate'), govText(I)], [U('date'), I.date || ''], [U('reviewer'), I.reviewer || ''], [U('period'), periodText(I)], [U('met'), metText(I)], [U('length'), I.mode === '2h' ? U('len2') : U('len3')]], [30, 50]);
   add(lang === 'ar' ? 'المؤشرات' : 'Indicators', [[U('indicator'), U('num'), U('den'), '%']].concat(indicators(v).map(r => [L(r.label), r.mean ? '' : r.n, r.d, r.p == null ? '' : Math.round(r.p * 10) / 10])), [55, 10, 10, 8]);
   add(lang === 'ar' ? 'روبسون' : 'Robson', [[U('group'), '', U('women'), U('cs'), U('size'), U('rate'), U('contrib')]].concat(R.rows.map((r, i) => [r.g, L(GROUPS[i][1]), r.n, r.cs, r.size == null ? '' : Math.round(r.size * 10) / 10, r.rate == null ? '' : Math.round(r.rate * 10) / 10, r.rel == null ? '' : Math.round(r.rel * 10) / 10]))
     .concat([[U('total'), '', R.sumN, R.sumCS, 100, R.sumN ? Math.round(1000 * R.sumCS / R.sumN) / 10 : '', 100]]), [6, 40, 10, 10, 10, 10, 10]);
@@ -512,7 +570,7 @@ function workbook(v) {
     .concat([[], [U('dataList'), '', '']]).concat(DATA_LIST.map((t, i) => [L(t), (v.avail || {})[i] === 'y' ? U('available') : (v.avail || {})[i] === 'n' ? U('notAvail') : '', ''])), [60, 12, 14]);
   const fh = [U('fileCode'), U('fileType'), U('missingFile'), U('groupFile'), U('groupSheet'), U('indFile'), U('indSheet'), lang === 'ar' ? 'المطابقة' : 'Match', lang === 'ar' ? 'الفئة' : 'Class', U('docPct') + ' %', lang === 'ar' ? 'الإقرار' : 'Consent', U('fpMethod'), U('fpCouns'), U('notes')]
     .concat(MATCH.map((_, k) => 'M' + (k + 1)), DOC.map((_, k) => 'D' + (k + 1)), CONSENT.map((_, k) => 'C' + (k + 1)), ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']);
-  const fr = (v.files || []).map(f => { const s = fileRowSummary(f); return [f.code || '', f.type || 'prim', f.missing === 'y' ? U('yes') : '', f.groupFile || '', f.groupSheet || '', f.indFile || '', f.indSheet || '', s.ms ? U(s.ms === 'match' ? 'matchAll' : 'mismatch') : '', s.c ? L(CLASSES[s.c].label) : '', s.p == null ? '' : Math.round(s.p), s.cr ? U(s.cr) : '', f.fp || '', yn(f.fpCouns), f.notes || '']
+  const fr = (v.files || []).map(f => { const s = fileRowSummary(f); return [f.code || '', f.type || 'prim', f.missing === 'y' ? U('yes') : '', f.groupFile || '', f.groupSheet || '', indLabel(f, 'indFile'), indLabel(f, 'indSheet'), s.ms ? U(s.ms === 'match' ? 'matchAll' : 'mismatch') : '', s.c ? L(CLASSES[s.c].label) : '', s.p == null ? '' : Math.round(s.p), s.cr ? U(s.cr) : '', f.fp || '', yn(f.fpCouns), f.notes || '']
     .concat(MATCH.map((_, k) => yn((f.match || {})[k])), DOC.map((_, k) => yn((f.doc || {})[k])), CONSENT.map((_, k) => yn((f.cons || {})[k])), ['q1', 'q2', 'q3', 'q4', 'q5'].map(q => yn((f.tree || {})[q]))); });
   add(lang === 'ar' ? 'الملفات' : 'Files', [fh].concat(fr));
   add(lang === 'ar' ? 'المفتاح' : 'Key', [['M', U('matchT')]].concat(MATCH.map((t, k) => ['M' + (k + 1), L(t)]), [['D', U('docT')]], DOC.map((t, k) => ['D' + (k + 1), L(t)]), [['C', U('consT')]], CONSENT.map((t, k) => ['C' + (k + 1), L(t)]), Object.keys(TREE).map(q => [q.toUpperCase(), L(TREE[q].text)])), [6, 70]);
@@ -522,7 +580,7 @@ function workbook(v) {
   const wt = whoTotal(v);
   add('WHO', [['Domain', U('maxScore'), U('score'), U('evidence')]].concat(WHO.map(([d, m], i) => [L(d), m, num(((v.who || {})[i] || {}).s) ?? '', ((v.who || {})[i] || {}).e || '']), [[U('total'), 40, wt.any ? wt.total : '', '']]), [45, 8, 8, 50]);
   const gl = { crit: U('gCrit'), maj: U('gMaj'), min: U('gMin') };
-  add(lang === 'ar' ? 'خطة العمل' : 'Action plan', [[U('finding'), U('grade'), U('action'), U('owner'), U('deadline'), U('fuInd')]].concat((v.findings || []).map(f => [f.t || '', gl[f.g] || '', f.a || '', f.o || '', f.d || '', f.k || '']), [[], [U('strengths'), v.strengths || '']]), [50, 10, 40, 20, 14, 30]);
+  add(lang === 'ar' ? 'خطة العمل' : 'Action plan', [[U('finding'), U('grade'), U('action'), U('owner'), U('deadline'), U('fuInd')]].concat((v.findings || []).map(f => [f.t || '', gl[f.g] || '', f.a || '', ownerText(f), f.d || '', f.k || '']), [[], [U('strengths'), v.strengths || '']]), [50, 10, 40, 20, 14, 30]);
   wb.Workbook = { Views: [{ RTL: lang === 'ar' }] };
   return wb;
 }
@@ -549,6 +607,7 @@ const ACT = {
     const v = V(), p = b.dataset.path; const cur = getP(v, p);
     setP(v, p, cur === b.dataset.v ? '' : b.dataset.v); touch(); render();
   },
+  toggle(b) { const v = V(), p = b.dataset.path; const arr = (getP(v, p) || []).slice(); const i = arr.indexOf(b.dataset.v); if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.v); setP(v, p, arr); touch(); render(); },
   tree(b) { const f = V().files[state.fileIdx]; f.tree = f.tree || {}; f.tree[b.dataset.q] = f.tree[b.dataset.q] === b.dataset.v ? '' : b.dataset.v; touch(); render(); },
   timerstart() { const v = V(); v.timer.start = Date.now(); touch(); render(); },
   timerreset() { const v = V(); if (confirm(U('resetTimer') + '?')) { v.timer = {}; touch(); render(); } },
@@ -591,7 +650,7 @@ function onField(e) {
   let val = el.value;
   if (el.dataset.type === 'num') { val = val === '' ? '' : Number(val); if (el.max && val !== '' && val > Number(el.max)) { val = Number(el.max); el.value = val; } }
   setP(V(), el.dataset.path, val); touch(); refreshCalc();
-  if (el.tagName === 'SELECT' && /\.type$/.test(el.dataset.path)) render();
+  if (el.tagName === 'SELECT' && (/\.type$/.test(el.dataset.path) || el.dataset.rerender)) render();
   if (el.dataset.path === 'info.hospital') { const h = document.querySelector('.htitle b'); if (h) h.textContent = val || U('untitled'); }
 }
 document.addEventListener('input', onField);
