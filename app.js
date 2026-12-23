@@ -25,7 +25,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const today = () => new Date().toISOString().slice(0, 10);
 function newVisit() {
   const v = {
-    id: 'v' + Date.now().toString(36), created: Date.now(), updated: Date.now(),
+    id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), updated: Date.now(),
     info: { date: today(), mode: '3h', reviewer: (visits[0] && visits[0].info && visits[0].info.reviewer) || '' }, timer: {}, avail: {}, robson: {}, stats: {}, logic: {},
     sample: { method: 'rand' }, files: [], ppfp: {}, ppfpChk: {}, ward: {}, live: '', interviews: [{}, {}],
     staff: '', triang: {}, qm: {}, who: {}, findings: [], strengths: ''
@@ -325,7 +325,7 @@ function renderHome() {
       <button class="vopen" data-act="open" data-id="${v.id}">
         <span class="vtop"><b>${esc(v.info.hospital || U('untitled'))}</b><span class="vdate">${esc(v.info.date || '')}</span></span>
         <small>${esc([govText(v.info), v.info.sector === 'gov' ? U('sectorGov') : v.info.sector === 'priv' ? U('sectorPriv') : ''].filter(Boolean).join(' · '))}${(v.files || []).length ? ` · ${(v.files || []).length} ${esc(U('files'))}` : ''}</small>
-        <span class="bar"><i style="width:${Math.round(pr / 7 * 100)}%"></i></span>
+        <span class="bar"><i style="width:${Math.round(pr / 7 * 100)}%"></i></span>${syncBadge(v)}
       </button>
       <button class="iconbtn danger" data-act="delvisit" data-id="${v.id}" aria-label="${esc(U('del'))}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg></button>
     </div>`; }).join('') : `<div class="empty">${icon('s3')}<p>${esc(U('noVisits'))}</p></div>`;
@@ -333,8 +333,9 @@ function renderHome() {
     extra: `<div class="herobody"><p>${esc(lang === 'ar' ? 'زيارة واحدة من ساعتين إلى ثلاث ساعات: الأرقام، ثم الملفات، ثم القسم.' : 'One visit of two to three hours: the numbers, then the files, then the ward.')}</p>
       <button class="cta" data-act="newvisit">+ ${esc(U('newVisit'))}</button></div>` }) + `
   <main class="wrap">
+    ${syncCard()}
     ${card(`${U('visits')} <span class="count">${visits.length}</span>`, list, { raw: true })}
-    ${card('', `<p class="muted">${esc(U('savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p>
+    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p>
       <div class="btns"><button data-act="backup">${esc(U('backup'))}</button>
       <label class="btnlike">${esc(U('restore'))}<input type="file" accept="application/json,.json" data-act-change="restore" hidden></label></div>
       <p class="muted small">${esc(U('installHint'))}</p>`)}
@@ -601,7 +602,8 @@ const ACT = {
   newvisit() { const v = newVisit(); state.vid = v.id; state.screen = 'visit'; state.step = 'info'; state.fileIdx = null; render(); window.scrollTo(0, 0); },
   open(b) { state.vid = b.dataset.id; state.screen = 'visit'; state.step = 'info'; state.fileIdx = null; render(); window.scrollTo(0, 0); },
   delvisit(b) { if (confirm(U('confirmDel'))) { visits = visits.filter(v => v.id !== b.dataset.id); saveNow(); render(); } },
-  home() { saveNow(); state.screen = 'home'; state.vid = null; render(); window.scrollTo(0, 0); },
+  syncnow() { syncNow(true); },
+  home() { saveNow(); scheduleSync(1000); state.screen = 'home'; state.vid = null; render(); window.scrollTo(0, 0); },
   step(b) { state.step = b.dataset.step; state.fileIdx = null; render(); window.scrollTo(0, 0); },
   set(b) {
     const v = V(), p = b.dataset.path; const cur = getP(v, p);
@@ -639,7 +641,7 @@ const ACT = {
   },
   backup() { saveNow(); downloadBlob(new Blob([JSON.stringify({ app: 'maternity-visit', version: 1, exported: new Date().toISOString(), visits }, null, 1)], { type: 'application/json' }), `maternity-visits-backup-${today()}.json`); }
 };
-function touch() { const v = V(); if (v) v.updated = Date.now(); save(); }
+function touch() { const v = V(); if (v) v.updated = Date.now(); save(); scheduleSync(); }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -685,6 +687,7 @@ setInterval(updateTimerBar, 10000);
 /* ---------- start ---------- */
 loadVisits();
 render();
+scheduleSync(3000);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

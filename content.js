@@ -148,6 +148,14 @@ const UI = {
   rNotChecked: ['بنود لم تُفحص', 'Items not checked'],
   indicator: ['المؤشر', 'Indicator'], value: ['القيمة', 'Value'], fraction: ['البسط / المقام', 'Num / den'],
   installHint: ['لتثبيت التطبيق: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية». يعمل بعدها دون إنترنت.', 'To install: choose "Add to Home Screen" from the browser menu. It then works offline.'],
+  savedSync: ['البيانات محفوظة على الجهاز وتُرفع تلقائيًا إلى المنسق عند الاتصال بالإنترنت.', 'Data are saved on the device and sent to the coordinator automatically when online.'],
+  synced: ['مرفوعة', 'Synced'],
+  syncWait: ['في انتظار الرفع', 'Waiting to sync'],
+  syncing: ['جارٍ الرفع…', 'Syncing…'],
+  syncAll: ['كل الزيارات مرفوعة', 'All visits synced'],
+  syncOffline: ['لا يوجد إنترنت الآن؛ ستُرفع الزيارات تلقائيًا عند الاتصال', 'Offline now; visits will sync automatically when online'],
+  syncFail: ['تعذّر الرفع، سيُعاد المحاولة تلقائيًا', 'Sync failed; it will retry automatically'],
+  syncNow: ['ارفع الآن', 'Sync now'],
   savedLocal: ['البيانات محفوظة على هذا الجهاز فقط. صدّر Excel أو نسخة احتياطية لنقلها.', 'Data are stored on this device only. Export Excel or a backup to move them.'],
   privacy: ['لا تُدخل أسماء السيدات أو أرقامهن القومية؛ استخدم رموز الملفات فقط.', 'Never enter women\'s names or national ID numbers; use file codes only.']
 };
