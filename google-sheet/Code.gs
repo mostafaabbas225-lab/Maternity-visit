@@ -2,12 +2,11 @@
  * مرور أقسام الولادة — استقبال الزيارات في Google Sheet
  * Maternity visit app — receives visits into this Google Sheet.
  *
- * 1) Change SECRET below to any long word of your own (letters and numbers).
- * 2) Run setup once (Run ▶ with "setup" selected) and allow the permissions.
- * 3) Deploy ▸ New deployment ▸ Web app ▸ Execute as: Me ▸ Who has access: Anyone.
- * 4) Send the Web app URL and the SECRET to Claude to put them into the app.
+ * 1) Run setup once (Run ▶ with "setup" selected) and allow the permissions.
+ * 2) Deploy ▸ New deployment ▸ Web app ▸ Execute as: Me ▸ Who has access: Anyone.
+ * 3) Put the Web app URL into config.js of the app.
  */
-const SECRET = 'CHANGE-ME';
+// No sync code: any visit sent by the maternity-visit app is accepted.
 
 const SHEET_SUMMARY = 'الزيارات';
 const SHEET_DASH = 'لوحة المتابعة';
@@ -23,7 +22,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const body = JSON.parse(e.postData.contents);
-    if (!body || body.key !== SECRET) return json_({ ok: false, error: 'key' });
+    if (!body || body.app !== 'maternity-visit') return json_({ ok: false, error: 'app' });
     const v = body.visit;
     if (!v || !v.id || !v.summary) return json_({ ok: false, error: 'format' });
     lock.waitLock(25000);

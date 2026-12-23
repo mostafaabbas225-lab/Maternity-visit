@@ -9,7 +9,7 @@ const SYNC = {
   busy: false, timer: null, last: null, error: ''
 };
 const syncReady = () => /^https:\/\/script\.google\.com\//.test(SYNC.url());
-const syncOn = () => syncReady() && !!SYNC.key();
+const syncOn = () => syncReady();
 const pendingVisits = () => visits.filter(v => !v.syncedAt || v.syncedAt < (v.updated || 0));
 
 function deviceId() {
@@ -75,7 +75,6 @@ async function syncNow(manual) {
       const body = JSON.stringify({ key: SYNC.key(), app: 'maternity-visit', device: deviceId(), visit: syncRows(v) });
       const res = await fetch(SYNC.url(), { method: 'POST', body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
       const out = await res.json().catch(() => ({}));
-      if (out.error === 'key') { localStorage.removeItem('mv_sync_key'); SYNC.error = U('syncKeyBad'); break; }
       if (!out.ok) throw new Error(out.error || ('HTTP ' + res.status));
       v.syncedAt = sentAt; saveNow();
     }
@@ -92,8 +91,6 @@ function syncBadge(v) {
   return `<span class="sync ${ok ? 'ok' : 'wait'}">${ok ? '☁︎ ' + esc(U('synced')) : '⏳ ' + esc(U('syncWait'))}</span>`;
 }
 function syncCard() {
-  if (syncReady() && !SYNC.key()) return `<div class="syncbar wait keybox"><div><b>${esc(U('syncKeyT'))}</b><small>${esc(SYNC.error || U('syncKeyH'))}</small></div>
-    <input id="synckey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mv…" dir="ltr"><button class="primary" data-act="savekey">${esc(U('save'))}</button></div>`;
   if (!syncOn()) return '';
   const n = pendingVisits().filter(v => (v.info || {}).hospital).length;
   let st = SYNC.busy ? U('syncing') : SYNC.error ? SYNC.error : n ? `${U('syncWait')}: ${n}` : U('syncAll');

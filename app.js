@@ -603,7 +603,6 @@ const ACT = {
   open(b) { state.vid = b.dataset.id; state.screen = 'visit'; state.step = 'info'; state.fileIdx = null; render(); window.scrollTo(0, 0); },
   delvisit(b) { if (confirm(U('confirmDel'))) { visits = visits.filter(v => v.id !== b.dataset.id); saveNow(); render(); } },
   syncnow() { syncNow(true); },
-  savekey() { const k = ($('#synckey') || {}).value || ''; if (k.trim().length < 8) return; localStorage.setItem('mv_sync_key', k.trim()); SYNC.error = ''; render(); syncNow(true); },
   home() { saveNow(); scheduleSync(1000); state.screen = 'home'; state.vid = null; render(); window.scrollTo(0, 0); },
   step(b) { state.step = b.dataset.step; state.fileIdx = null; render(); window.scrollTo(0, 0); },
   set(b) {
