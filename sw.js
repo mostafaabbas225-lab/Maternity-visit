@@ -1,11 +1,11 @@
 /* Offline cache: every file the app needs is stored on first visit. */
-const CACHE = 'maternity-visit-v6';
+const CACHE = 'maternity-visit-v7';
 const FILES = ['./', 'index.html', 'app.js', 'content.js', 'sync.js', 'config.js', 'xlsx.mini.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'plex-arabic-400.woff2', 'plex-arabic-600.woff2', 'plex-arabic-700.woff2',
   'plex-latin-400.woff2', 'plex-latin-600.woff2', 'plex-latin-700.woff2'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
