@@ -64,7 +64,7 @@ function doPost(e) {
 /* Run once from the editor: creates the tabs in a tidy order. */
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  ss.setSpreadsheetLocale('ar_EG');
+  try { ss.setSpreadsheetLocale('ar_EG'); } catch (e) {}
   const dash = ss.getSheetByName(SHEET_DASH) || ss.insertSheet(SHEET_DASH, 0);
   dash.setRightToLeft(true);
   [SHEET_SUMMARY].concat(DETAIL_SHEETS, [SHEET_RAW]).forEach(n => { const s = ss.getSheetByName(n) || ss.insertSheet(n); s.setRightToLeft(true); });

@@ -155,6 +155,10 @@ const UI = {
   syncAll: ['كل الزيارات مرفوعة', 'All visits synced'],
   syncOffline: ['لا يوجد إنترنت الآن؛ ستُرفع الزيارات تلقائيًا عند الاتصال', 'Offline now; visits will sync automatically when online'],
   syncFail: ['تعذّر الرفع، سيُعاد المحاولة تلقائيًا', 'Sync failed; it will retry automatically'],
+  save: ['حفظ', 'Save'],
+  syncKeyT: ['رمز المزامنة', 'Sync code'],
+  syncKeyH: ['أدخل الرمز الذي أرسله لك المنسق مرة واحدة؛ بعدها تُرفع زياراتك تلقائيًا.', 'Enter the code the coordinator sent you, once; your visits then sync automatically.'],
+  syncKeyBad: ['رمز المزامنة غير صحيح؛ أدخله مرة أخرى', 'Wrong sync code; enter it again'],
   syncNow: ['ارفع الآن', 'Sync now'],
   savedLocal: ['البيانات محفوظة على هذا الجهاز فقط. صدّر Excel أو نسخة احتياطية لنقلها.', 'Data are stored on this device only. Export Excel or a backup to move them.'],
   privacy: ['لا تُدخل أسماء السيدات أو أرقامهن القومية؛ استخدم رموز الملفات فقط.', 'Never enter women\'s names or national ID numbers; use file codes only.']

@@ -1,5 +1,5 @@
 /* Offline cache: every file the app needs is stored on first visit. */
-const CACHE = 'maternity-visit-v5';
+const CACHE = 'maternity-visit-v6';
 const FILES = ['./', 'index.html', 'app.js', 'content.js', 'sync.js', 'config.js', 'xlsx.mini.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'plex-arabic-400.woff2', 'plex-arabic-600.woff2', 'plex-arabic-700.woff2',
   'plex-latin-400.woff2', 'plex-latin-600.woff2', 'plex-latin-700.woff2'];
