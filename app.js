@@ -125,16 +125,64 @@ function robsonCalc(v) {
   return { rows, by, sumN, sumCS, anyN };
 }
 
+/* Delivery totals: the statistics first, then the Robson table. */
+function totals(v) {
+  const s = v.stats || {}, R = robsonCalc(v);
+  const VD = num(s.vd), CS = num(s.cs);
+  const D = (VD != null && CS != null) ? VD + CS : (num(s.deliveries) ?? (R.anyN ? R.sumN : null));
+  return { D, VD, CS: CS ?? (R.anyN ? R.sumCS : null) };
+}
+
+/* Contradictions inside the statistics, and between them and the Robson table. */
+function statChecks(v, R, add) {
+  const s = v.stats || {}, g = k => num(s[k]);
+  const VD = g('vd'), VP = g('vdPrimi'), VM = g('vdMulti'), IN = g('instr'), CS = g('cs'), CP = g('csPrim'), CR = g('csRep'), CA = g('csAfterVd');
+  const both = (a, b) => a != null && b != null;
+  if (both(VP, VM) && VD != null) add(['الطبيعية الأولية + المتكررة = الطبيعية الكلية', 'Primiparous + multiparous vaginal = total vaginal'], VP + VM === VD ? 'ok' : 'err', `${VP} + ${VM} / ${VD}`);
+  if (both(CP, CR) && CS != null) add(['القيصرية الأولى + المتكررة = القيصرية الكلية', 'Primary + repeat CS = total CS'], CP + CR === CS ? 'ok' : 'err', `${CP} + ${CR} / ${CS}`);
+  if (both(CA, CP)) add(['القيصرية بعد طبيعي لا تزيد عن القيصرية الأولى', 'CS after vaginal birth not above primary CS'], CA <= CP ? 'ok' : 'err', `${CA} / ${CP}`);
+  if (both(IN, VD)) add(['الجفت والشفاط لا يزيدان عن الطبيعية الكلية', 'Forceps/vacuum not above total vaginal'], IN <= VD ? 'ok' : 'err', `${IN} / ${VD}`);
+  if (IN === 0 && VD) add(['لا توجد ولادات بالجفت أو الشفاط في الفترة', 'No forceps or vacuum births in the period'], 'warn', '0');
+  if (!R.anyN) return;
+  const N = k => R.by[k].n || 0, C = k => R.by[k].cs || 0, V = k => Math.max(0, N(k) - C(k));
+  if (both(VD, CS)) add(['إجمالي الإحصاء (طبيعي + قيصري) = مجموع جدول روبسون', 'Statistics total (vaginal + CS) = Robson total'], VD + CS === R.sumN ? 'ok' : 'err', `${VD + CS} / ${R.sumN}`);
+  if (CS != null) add(['القيصرية الكلية = قيصريات جدول روبسون', 'Total CS = Robson CS'], CS === R.sumCS ? 'ok' : 'err', `${CS} / ${R.sumCS}`);
+  if (VD != null) add(['الطبيعية الكلية = الطبيعي في جدول روبسون', 'Total vaginal = vaginal in Robson'], VD === R.sumN - R.sumCS ? 'ok' : 'err', `${VD} / ${R.sumN - R.sumCS}`);
+  // Expected range from Robson: some groups (6–10) mix first and later births or scarred and unscarred uteri.
+  const range = (label, x, lo, extra) => {
+    if (x == null) return; const hi = lo + extra;
+    const ok = x >= lo && x <= hi;
+    add(label, ok ? 'ok' : 'err', `${x} · ${lang === 'ar' ? 'المتوقع من روبسون' : 'expected from Robson'} ${extra ? lo + '–' + hi : lo}`);
+  };
+  range(['الطبيعية الأولية تتفق مع المجموعات 1 و2 (± 6 و8 و10)', 'Primiparous vaginal fits groups 1 and 2 (± 6, 8, 10)'], VP, V('1') + V('2a') + V('2b'), V('6') + V('8') + V('10'));
+  range(['الطبيعية المتكررة تتفق مع المجموعات 3 و4 و5 (± 7 و8 و10)', 'Multiparous vaginal fits groups 3, 4, 5 (± 7, 8, 10)'], VM, V('3') + V('4a') + V('4b') + V('5'), V('7') + V('8') + V('10'));
+  range(['القيصرية المتكررة تتفق مع المجموعة 5 (± 7 و8 و9 و10)', 'Repeat CS fits group 5 (± 7, 8, 9, 10)'], CR, C('5'), C('7') + C('8') + C('9') + C('10'));
+  range(['القيصرية الأولى تتفق مع المجموعات 1–4 (± 6–10)', 'Primary CS fits groups 1–4 (± 6–10)'], CP, C('1') + C('2a') + C('2b') + C('3') + C('4a') + C('4b'), C('6') + C('7') + C('8') + C('9') + C('10'));
+  range(['القيصرية بعد طبيعي تتفق مع المجموعتين 3 و4 (± 7–10)', 'CS after vaginal birth fits groups 3 and 4 (± 7–10)'], CA, C('3') + C('4a') + C('4b'), C('7') + C('8') + C('9') + C('10'));
+}
+
+/* Contradictions found in the sampled files: the group does not fit the indication. */
+function fileLogicChecks(v, add) {
+  const files = (v.files || []).filter(f => !f.missing && isCS(f) && (f.groupFile || f.groupSheet));
+  if (!files.length) return;
+  const grp = f => f.groupFile || f.groupSheet, ind = f => [f.indFile, f.indSheet].filter(Boolean);
+  const has = (f, keys) => ind(f).some(k => keys.includes(k));
+  const list = fs => fs.map(f => f.code || '').join('، ');
+  const test = (label, bad) => add(label, bad.length ? 'err' : 'ok', bad.length ? list(bad) : `0 / ${files.length}`);
+  test(['ملفات في المجموعات 1–4 وسببها «قيصرية سابقة»', 'Files in groups 1–4 with indication "previous CS"'], files.filter(f => ['1', '2a', '2b', '3', '4a', '4b'].includes(grp(f)) && has(f, ['prevcs1', 'prevcs2'])));
+  test(['«مقعدي» خارج المجموعات 6 و7 و10', '"Breech" outside groups 6, 7, 10'], files.filter(f => has(f, ['breech']) && !['6', '7', '10'].includes(grp(f))));
+  test(['«توائم» خارج المجموعة 8', '"Twins" outside group 8'], files.filter(f => has(f, ['twins']) && grp(f) !== '8'));
+  test(['«مستعرض أو مائل» خارج المجموعة 9', '"Transverse or oblique" outside group 9'], files.filter(f => has(f, ['transverse']) && grp(f) !== '9'));
+  test(['«تعثر» أو «فشل تحريض» في 2b أو 4b (قيصرية قبل الطلق)', '"Arrest" or "failed induction" in 2b or 4b (CS before labour)'], files.filter(f => ['2b', '4b'].includes(grp(f)) && has(f, ['arrest1', 'arrest2', 'protracted', 'before5', 'failedind'])));
+  test(['«فشل تحريض» خارج 2a و4a', '"Failed induction" outside 2a and 4a'], files.filter(f => has(f, ['failedind']) && !['2a', '4a', '5', '10'].includes(grp(f))));
+}
+
 function checks(v) {
   const R = robsonCalc(v), s = v.stats || {}, out = [];
   const add = (label, status, detail = '') => out.push({ label, status, detail });
-  if (!R.anyN) { add(['أدخل جدول روبسون لتظهر الفحوص', 'Enter the Robson table to run the checks'], 'na'); return out; }
-  const D = num(s.deliveries), VD = num(s.vd), CS = num(s.cs), X = num(s.csRows);
+  if (!R.anyN) { statChecks(v, R, add); fileLogicChecks(v, add); if (!out.length) add(['أدخل الإحصاء وجدول روبسون لتظهر الفحوص', 'Enter the statistics and the Robson table to run the checks'], 'na'); return out; }
   const N = g => R.by[g].n || 0, C = g => R.by[g].cs || 0, T = R.sumN;
-  if (D != null) add(['مجموع المجموعات = إجمالي الولادات', 'Sum of groups = total deliveries'], R.sumN === D ? 'ok' : 'err', `${R.sumN} / ${D}`);
-  if (CS != null) add(['قيصريات المجموعات = قيصريات الإحصاء', 'Group CS = CS in statistics'], R.sumCS === CS ? 'ok' : 'err', `${R.sumCS} / ${CS}`);
-  if (X != null) add(['قيصريات المجموعات = صفوف جدول الإكسيل', 'Group CS = spreadsheet rows'], R.sumCS === X ? 'ok' : 'err', `${R.sumCS} / ${X}`);
-  if (D != null && VD != null && CS != null) add(['الطبيعي + القيصري = إجمالي الولادات', 'Vaginal + CS = total deliveries'], VD + CS === D ? 'ok' : 'err', `${VD} + ${CS} / ${D}`);
+  statChecks(v, R, add);
   const over = R.rows.filter(r => r.n != null && r.cs != null && r.cs > r.n).map(r => r.g);
   add(['لا توجد مجموعة قيصرياتها أكثر من سيداتها', 'No group has more CS than women'], over.length ? 'err' : 'ok', over.join('، '));
   ['2b', '4b'].forEach(g => { if (N(g) > 0) add([`المجموعة ${g}: القيصرية 100% بالتعريف`, `Group ${g}: CS 100% by definition`], C(g) === N(g) ? 'ok' : 'err', `${C(g)} / ${N(g)}`); });
@@ -156,8 +204,9 @@ function checks(v) {
     rate('1', 10, N('1'), C('1')); rate('2', 35, n2, C('2a') + C('2b')); rate('3', 3, N('3'), C('3'));
     rate('4', 20, n4, C('4a') + C('4b')); rate('5', 60, N('5'), C('5')); rate('8', 60, N('8'), C('8'));
   }
-  if (num(s.instr) === 0) add(['لا توجد ولادات بالجفت أو الشفاط في الفترة', 'No forceps or vacuum births in the period'], 'warn', '0');
-  return out;
+  fileLogicChecks(v, add);
+  const rank = { err: 0, warn: 1, ok: 2, na: 3 };
+  return out.sort((a, b) => rank[a.status] - rank[b.status]);
 }
 
 function classify(tree) {
@@ -194,10 +243,10 @@ function matchStatus(f) {
 }
 
 function ppfpData(v) {
-  const p = v.ppfp || {}, s = v.stats || {}, R = robsonCalc(v);
-  const D = num(p.deliveries) ?? num(s.deliveries) ?? (R.anyN ? R.sumN : null);
-  const VD = num(p.vd) ?? num(s.vd);
-  const CS = num(p.cs) ?? num(s.cs) ?? (R.anyN ? R.sumCS : null);
+  const p = v.ppfp || {}, t = totals(v);
+  const D = num(p.deliveries) ?? t.D;
+  const VD = num(p.vd) ?? t.VD;
+  const CS = num(p.cs) ?? t.CS;
   const files = (v.files || []).filter(f => !f.missing);
   const fc = files.map(f => f.fpCouns).filter(a => a === 'y' || a === 'n');
   return {
@@ -217,7 +266,7 @@ function ppfpData(v) {
 function indicators(v) {
   const R = robsonCalc(v), s = v.stats || {}, out = [];
   const files = (v.files || []).filter(f => !f.missing);
-  const D = num(s.deliveries) ?? (R.anyN ? R.sumN : null), CS = num(s.cs) ?? (R.anyN ? R.sumCS : null);
+  const { D, CS } = totals(v);
   const row = (label, n, d) => out.push({ label, n, d, p: pct(n, d) });
   row(['نسبة القيصرية في المستشفى (QM.1)', 'Hospital CS rate (QM.1)'], CS, D);
   if (R.anyN) {
@@ -272,9 +321,8 @@ const CALC = {
     return checks(V()).map(c => `<div class="chk s-${c.status}"><span class="dot"></span><span class="ct">${esc(L(c.label))}</span><span class="cd">${esc(c.detail)}</span>${c.status !== 'na' ? badge(U(c.status), c.status) : ''}</div>`).join('');
   },
   overall() {
-    const v = V(), s = v.stats || {}, R = robsonCalc(v);
-    const D = num(s.deliveries) ?? (R.anyN ? R.sumN : null), CS = num(s.cs) ?? (R.anyN ? R.sumCS : null);
-    return `${esc(U('overallRate'))}: <b>${fmt(pct(CS, D))}%</b>`;
+    const { D, CS } = totals(V());
+    return `${esc(U('totalDel'))}: <b>${D ?? '–'}</b> · ${esc(U('overallRate'))}: <b>${fmt(pct(CS, D))}%</b>`;
   },
   docpct() { const f = V().files[state.fileIdx]; const p = docPct(f); const r = docRating(p); return `${esc(U('docPct'))}: <b>${fmt(p, 0)}%</b> ${r ? badge(U(r), r === 'good' ? 'ok' : r === 'accept' ? 'warn' : 'err') : ''}`; },
   ppfp() {
@@ -382,14 +430,14 @@ function renderS1() {
     <td>${inp(`robson.${g}.n`, { type: 'number', cls: 'ni' })}</td><td>${inp(`robson.${g}.cs`, { type: 'number', cls: 'ni' })}</td>
     <td class="n" data-calc="rcell" data-arg="${g}|size"></td><td class="n" data-calc="rcell" data-arg="${g}|rate"></td><td class="n" data-calc="rcell" data-arg="${g}|rel"></td></tr>`).join('');
   return card(U('statsTitle'), `<div class="g2">
-      ${field(U('deliveries'), inp(`${s}.deliveries`, { type: 'number' }))}${field(U('vd'), inp(`${s}.vd`, { type: 'number' }))}
-      ${field(U('instr'), inp(`${s}.instr`, { type: 'number' }))}${field(U('csStats'), inp(`${s}.cs`, { type: 'number' }))}
-      ${field(U('csRows'), inp(`${s}.csRows`, { type: 'number' }))}</div>
+      ${field(U('vdTotal'), inp(`${s}.vd`, { type: 'number' }))}${field(U('instr'), inp(`${s}.instr`, { type: 'number' }))}
+      ${field(U('vdPrimi'), inp(`${s}.vdPrimi`, { type: 'number' }))}${field(U('vdMulti'), inp(`${s}.vdMulti`, { type: 'number' }))}
+      ${field(U('csTotal'), inp(`${s}.cs`, { type: 'number' }))}${field(U('csAfterVd'), inp(`${s}.csAfterVd`, { type: 'number' }))}
+      ${field(U('csPrim'), inp(`${s}.csPrim`, { type: 'number' }))}${field(U('csRep'), inp(`${s}.csRep`, { type: 'number' }))}</div>
       <p class="big-num" data-calc="overall"></p>`) +
     card(U('robsonTable'), tw(`<table class="tbl robson"><thead><tr><th>${esc(U('group'))}</th><th>${esc(U('women'))}</th><th>${esc(U('cs'))}</th><th>${esc(U('size'))}</th><th>${esc(U('rate'))}</th><th>${esc(U('contrib'))}</th></tr></thead>
       <tbody>${rows}<tr class="tot"><td>${esc(U('total'))}</td><td class="n" data-calc="rcell" data-arg="tot|n"></td><td class="n" data-calc="rcell" data-arg="tot|cs"></td><td class="n">100</td><td class="n" data-calc="rcell" data-arg="tot|rate"></td><td class="n">100</td></tr></tbody></table>`)) +
-    card(U('checks'), `<div data-calc="checks"></div>`) +
-    card(U('logic'), LOGIC.map((t, i) => `<div class="crow"><div class="clabel">${esc(L(t))}</div>${inp(`logic.${i}`, { type: 'number', cls: 'ni' })}</div>`).join(''));
+    card(U('checks'), `<p class="muted small">${esc(U('checksHint'))}</p><div data-calc="checks"></div>`);
 }
 
 function renderS2() {
@@ -461,12 +509,12 @@ function renderFile() {
 }
 
 function renderS4() {
-  const v = V(), s = v.stats || {}, R = robsonCalc(v);
+  const v = V(), t = totals(v);
   const ph = x => x == null ? '' : String(x);
   return card(U('ppfpInputs'), `<div class="g2">
-      ${field(U('deliveries'), inp('ppfp.deliveries', { type: 'number', ph: ph(num(s.deliveries) ?? (R.anyN ? R.sumN : null)) }))}
-      ${field(U('vd'), inp('ppfp.vd', { type: 'number', ph: ph(num(s.vd)) }))}
-      ${field(U('cs'), inp('ppfp.cs', { type: 'number', ph: ph(num(s.cs) ?? (R.anyN ? R.sumCS : null)) }))}
+      ${field(U('deliveries'), inp('ppfp.deliveries', { type: 'number', ph: ph(t.D) }))}
+      ${field(U('vd'), inp('ppfp.vd', { type: 'number', ph: ph(t.VD) }))}
+      ${field(U('cs'), inp('ppfp.cs', { type: 'number', ph: ph(t.CS) }))}
       ${field(U('fpWomen'), inp('ppfp.fpWomen', { type: 'number' }))}
       ${field(U('iudVD'), inp('ppfp.iudVD', { type: 'number' }))}
       ${field(U('iudCS'), inp('ppfp.iudCS', { type: 'number' }))}
@@ -514,7 +562,6 @@ function reportHTML(v) {
   const rob = R.anyN ? R.rows.map(r => `<tr><td>${r.g}</td><td class="n">${r.n == null ? '–' : r.n}</td><td class="n">${r.cs == null ? '–' : r.cs}</td><td class="n">${fmt(r.size)}</td><td class="n">${fmt(r.rate)}</td><td class="n">${fmt(r.rel)}</td></tr>`).join('') +
     `<tr class="tot"><td>${esc(U('total'))}</td><td class="n">${R.sumN}</td><td class="n">${R.sumCS}</td><td class="n">100</td><td class="n">${fmt(pct(R.sumCS, R.sumN))}</td><td class="n">100</td></tr>` : '';
   const dq = checks(v).filter(c => c.status === 'err' || c.status === 'warn').map(c => `<li>${badge(U(c.status), c.status)} ${esc(L(c.label))} <span class="muted">(${esc(c.detail)})</span></li>`).join('') +
-    LOGIC.map((t, i) => num((v.logic || {})[i]) ? `<li>${badge(U('warn'), 'warn')} ${esc(L(t))}: <b>${num(v.logic[i])}</b></li>` : '').join('') +
     DATA_LIST.map((t, i) => (v.avail || {})[i] === 'n' ? `<li>${badge(U('notAvail'), 'err')} ${esc(L(t))}</li>` : '').join('');
   // classification by Robson group
   const files = (v.files || []);
@@ -567,7 +614,6 @@ function workbook(v) {
   add(lang === 'ar' ? 'روبسون' : 'Robson', [[U('group'), '', U('women'), U('cs'), U('size'), U('rate'), U('contrib')]].concat(R.rows.map((r, i) => [r.g, L(GROUPS[i][1]), r.n, r.cs, r.size == null ? '' : Math.round(r.size * 10) / 10, r.rate == null ? '' : Math.round(r.rate * 10) / 10, r.rel == null ? '' : Math.round(r.rel * 10) / 10]))
     .concat([[U('total'), '', R.sumN, R.sumCS, 100, R.sumN ? Math.round(1000 * R.sumCS / R.sumN) / 10 : '', 100]]), [6, 40, 10, 10, 10, 10, 10]);
   add(lang === 'ar' ? 'الفحوص' : 'Checks', [[U('checks'), U('rating'), U('value')]].concat(checks(v).map(c => [L(c.label), c.status === 'na' ? '' : U(c.status), c.detail]))
-    .concat([[], [U('logic'), '', '']]).concat(LOGIC.map((t, i) => [L(t), '', num((v.logic || {})[i]) ?? '']))
     .concat([[], [U('dataList'), '', '']]).concat(DATA_LIST.map((t, i) => [L(t), (v.avail || {})[i] === 'y' ? U('available') : (v.avail || {})[i] === 'n' ? U('notAvail') : '', ''])), [60, 12, 14]);
   const fh = [U('fileCode'), U('fileType'), U('missingFile'), U('groupFile'), U('groupSheet'), U('indFile'), U('indSheet'), lang === 'ar' ? 'المطابقة' : 'Match', lang === 'ar' ? 'الفئة' : 'Class', U('docPct') + ' %', lang === 'ar' ? 'الإقرار' : 'Consent', U('fpMethod'), U('fpCouns'), U('notes')]
     .concat(MATCH.map((_, k) => 'M' + (k + 1)), DOC.map((_, k) => 'D' + (k + 1)), CONSENT.map((_, k) => 'C' + (k + 1)), ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']);

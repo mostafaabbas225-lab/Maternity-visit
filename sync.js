@@ -34,13 +34,15 @@ function syncRows(v) {
       h: ['معرّف الزيارة', 'آخر تحديث', 'المستشفى', 'القطاع', 'المحافظة', 'تاريخ الزيارة', 'المراجع', 'فترة البيانات من', 'إلى', 'مدة الزيارة',
         'عدد الولادات', 'عدد القيصريات', 'نسبة القيصرية % (QM.1)', 'قيصرية المجموعة 1 %', 'قيصرية المجموعة 2 %', 'قيصرية المجموعة 3 %', 'إسهام المجموعة 5 %',
         'ملفات العينة', 'غير مبررة أو قابلة للتجنب (ج+د) %', 'تطابق الإكسيل مع الملفات %', 'متوسط التوثيق %', 'البارتوجرام %', 'إقرار مستنير %', 'تنظيم الأسرة بعد الولادة %',
-        'بطاقة WHO من 40', 'عدد الملاحظات', 'ملاحظات حرجة', 'الجهاز'],
+        'بطاقة WHO من 40', 'عدد الملاحظات', 'ملاحظات حرجة', 'الجهاز',
+        'طبيعية كلية', 'طبيعية أولية', 'طبيعية متكررة', 'جفت أو شفاط', 'قيصرية كلية', 'قيصرية أولى', 'قيصرية متكررة', 'قيصرية بعد طبيعي', 'تناقضات الأرقام'],
       r: [v.id, new Date(v.updated || Date.now()).toISOString(), I.hospital || '', sector, govText(I), I.date || '', I.reviewer || '', I.periodFrom || '', I.periodTo || '', I.mode === '2h' ? 'ساعتان' : '3 ساعات',
-        num((v.stats || {}).deliveries) ?? (R.anyN ? R.sumN : ''), num((v.stats || {}).cs) ?? (R.anyN ? R.sumCS : ''),
+        totals(v).D ?? '', totals(v).CS ?? '',
         P('Hospital CS rate (QM.1)'), P('CS rate in group 1'), P('CS rate in group 2'), P('CS rate in group 3'), P('Group 5 share of all CS'),
         files.length, P('Avoidable or unjustified CS in sample (C + D)'), P('Spreadsheet–file concordance'), P('Mean documentation completeness'),
         P('Sample files with a completed partogram'), P('Fully informed consent'), (() => { const x = ppfpData(v).rows[0]; return x ? r1(pct(x.n, x.d)) : ''; })(),
-        wt.any ? wt.total : '', (v.findings || []).length, (v.findings || []).filter(f => f.g === 'crit').length, deviceId()]
+        wt.any ? wt.total : '', (v.findings || []).length, (v.findings || []).filter(f => f.g === 'crit').length, deviceId(),
+        ...['vd', 'vdPrimi', 'vdMulti', 'instr', 'cs', 'csPrim', 'csRep', 'csAfterVd'].map(k => num((v.stats || {})[k]) ?? ''), checks(v).filter(c => c.status === 'err').length]
     };
     const robson = { h: headH.concat(['المجموعة', 'الوصف', 'عدد السيدات', 'القيصريات', 'حجم المجموعة %', 'نسبة القيصرية %', 'الإسهام %']),
       r: R.rows.map((x, i) => head.concat([x.g, L(GROUPS[i][1]), x.n ?? '', x.cs ?? '', r1(x.size), r1(x.rate), r1(x.rel)])) };
