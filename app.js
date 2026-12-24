@@ -430,10 +430,8 @@ function renderS1() {
     <td>${inp(`robson.${g}.n`, { type: 'number', cls: 'ni' })}</td><td>${inp(`robson.${g}.cs`, { type: 'number', cls: 'ni' })}</td>
     <td class="n" data-calc="rcell" data-arg="${g}|size"></td><td class="n" data-calc="rcell" data-arg="${g}|rate"></td><td class="n" data-calc="rcell" data-arg="${g}|rel"></td></tr>`).join('');
   return card(U('statsTitle'), `<div class="g2">
-      ${field(U('vdTotal'), inp(`${s}.vd`, { type: 'number' }))}${field(U('instr'), inp(`${s}.instr`, { type: 'number' }))}
-      ${field(U('vdPrimi'), inp(`${s}.vdPrimi`, { type: 'number' }))}${field(U('vdMulti'), inp(`${s}.vdMulti`, { type: 'number' }))}
-      ${field(U('csTotal'), inp(`${s}.cs`, { type: 'number' }))}${field(U('csAfterVd'), inp(`${s}.csAfterVd`, { type: 'number' }))}
-      ${field(U('csPrim'), inp(`${s}.csPrim`, { type: 'number' }))}${field(U('csRep'), inp(`${s}.csRep`, { type: 'number' }))}</div>
+      ${[['vdTotal', 'vd'], ['vdPrimi', 'vdPrimi'], ['vdMulti', 'vdMulti'], ['instr', 'instr'], ['csTotal', 'cs'], ['csPrim', 'csPrim'], ['csRep', 'csRep'], ['csAfterVd', 'csAfterVd']]
+        .map(([l, k]) => field(U(l), inp(`${s}.${k}`, { type: 'number' }))).join('')}</div>
       <p class="big-num" data-calc="overall"></p>`) +
     card(U('robsonTable'), tw(`<table class="tbl robson"><thead><tr><th>${esc(U('group'))}</th><th>${esc(U('women'))}</th><th>${esc(U('cs'))}</th><th>${esc(U('size'))}</th><th>${esc(U('rate'))}</th><th>${esc(U('contrib'))}</th></tr></thead>
       <tbody>${rows}<tr class="tot"><td>${esc(U('total'))}</td><td class="n" data-calc="rcell" data-arg="tot|n"></td><td class="n" data-calc="rcell" data-arg="tot|cs"></td><td class="n">100</td><td class="n" data-calc="rcell" data-arg="tot|rate"></td><td class="n">100</td></tr></tbody></table>`)) +
