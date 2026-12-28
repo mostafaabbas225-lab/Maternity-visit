@@ -58,6 +58,7 @@ const UI = {
   vd: ['ولادات طبيعية', 'Vaginal births'],
   csStats: ['قيصريات (الإحصاء)', 'Caesareans (statistics)'],
   instr: ['جفت أو شفاط', 'Forceps or vacuum'],
+  vbac: ['ولادة طبيعية بعد قيصرية', 'Vaginal birth after caesarean (VBAC)'],
   vdTotal: ['ولادات طبيعية كلية', 'Total vaginal births'],
   vdPrimi: ['ولادات طبيعية أولية', 'Primiparous vaginal births'],
   vdMulti: ['ولادات طبيعية متكررة', 'Multiparous vaginal births'],

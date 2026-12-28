@@ -1,7 +1,7 @@
 /* Offline cache. App files (pages and scripts) are fetched fresh whenever the
    phone is online, so updates show at once; the stored copy is used offline.
    Fonts and icons come from the stored copy. */
-const CACHE = 'maternity-visit-v13';
+const CACHE = 'maternity-visit-v14';
 const FILES = ['./', 'index.html', 'app.js', 'content.js', 'sync.js', 'config.js', 'xlsx.mini.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'plex-arabic-400.woff2', 'plex-arabic-600.woff2', 'plex-arabic-700.woff2',
   'plex-latin-400.woff2', 'plex-latin-600.woff2', 'plex-latin-700.woff2'];

@@ -145,11 +145,13 @@ function totals(v) {
 /* Contradictions inside the statistics, and between them and the Robson table. */
 function statChecks(v, R, add) {
   const s = v.stats || {}, g = k => num(s[k]);
-  const VD = g('vd'), VP = g('vdPrimi'), VM = g('vdMulti'), IN = g('instr'), CS = g('cs'), CP = g('csPrim'), CR = g('csRep'), CA = g('csAfterVd');
+  const VD = g('vd'), VP = g('vdPrimi'), VM = g('vdMulti'), VB = g('vbac'), IN = g('instr'), CS = g('cs'), CP = g('csPrim'), CR = g('csRep'), CA = g('csAfterVd');
   const both = (a, b) => a != null && b != null;
   if (both(VP, VM) && VD != null) add(['الطبيعية الأولية + المتكررة = الطبيعية الكلية', 'Primiparous + multiparous vaginal = total vaginal'], VP + VM === VD ? 'ok' : 'err', `${VP} + ${VM} / ${VD}`);
   if (both(CP, CR) && CS != null) add(['القيصرية الأولى + المتكررة = القيصرية الكلية', 'Primary + repeat CS = total CS'], CP + CR === CS ? 'ok' : 'err', `${CP} + ${CR} / ${CS}`);
   if (both(CA, CP)) add(['القيصرية بعد طبيعي لا تزيد عن القيصرية الأولى', 'CS after vaginal birth not above primary CS'], CA <= CP ? 'ok' : 'err', `${CA} / ${CP}`);
+  if (both(VB, VM)) add(['الطبيعية بعد القيصرية لا تزيد عن الطبيعية المتكررة', 'VBAC not above multiparous vaginal births'], VB <= VM ? 'ok' : 'err', `${VB} / ${VM}`);
+  else if (both(VB, VD)) add(['الطبيعية بعد القيصرية لا تزيد عن الطبيعية الكلية', 'VBAC not above total vaginal births'], VB <= VD ? 'ok' : 'err', `${VB} / ${VD}`);
   if (both(IN, VD)) add(['الجفت والشفاط لا يزيدان عن الطبيعية الكلية', 'Forceps/vacuum not above total vaginal'], IN <= VD ? 'ok' : 'err', `${IN} / ${VD}`);
   if (IN === 0 && VD) add(['لا توجد ولادات بالجفت أو الشفاط في الفترة', 'No forceps or vacuum births in the period'], 'warn', '0');
   if (!R.anyN) return;
@@ -165,6 +167,7 @@ function statChecks(v, R, add) {
   };
   range(['الطبيعية الأولية تتفق مع المجموعات 1 و2 (± 6 و8 و10)', 'Primiparous vaginal fits groups 1 and 2 (± 6, 8, 10)'], VP, V('1') + V('2a') + V('2b'), V('6') + V('8') + V('10'));
   range(['الطبيعية المتكررة تتفق مع المجموعات 3 و4 و5 (± 7 و8 و10)', 'Multiparous vaginal fits groups 3, 4, 5 (± 7, 8, 10)'], VM, V('3') + V('4a') + V('4b') + V('5'), V('7') + V('8') + V('10'));
+  range(['الطبيعية بعد القيصرية تتفق مع المجموعتين 5a و5b (± 7 و8 و10)', 'VBAC fits groups 5a and 5b (± 7, 8, 10)'], VB, V('5a') + V('5b'), V('7') + V('8') + V('10'));
   range(['القيصرية المتكررة تتفق مع المجموعة 5 (± 7 و8 و9 و10)', 'Repeat CS fits group 5 (± 7, 8, 9, 10)'], CR, C('5'), C('7') + C('8') + C('9') + C('10'));
   range(['القيصرية الأولى تتفق مع المجموعات 1–4 (± 6–10)', 'Primary CS fits groups 1–4 (± 6–10)'], CP, C('1') + C('2a') + C('2b') + C('3') + C('4a') + C('4b'), C('6') + C('7') + C('8') + C('9') + C('10'));
   range(['القيصرية بعد طبيعي تتفق مع المجموعتين 3 و4 (± 7–10)', 'CS after vaginal birth fits groups 3 and 4 (± 7–10)'], CA, C('3') + C('4a') + C('4b'), C('7') + C('8') + C('9') + C('10'));
@@ -280,6 +283,8 @@ function indicators(v) {
   const { D, CS } = totals(v);
   const row = (label, n, d) => out.push({ label, n, d, p: pct(n, d) });
   row(['نسبة القيصرية في المستشفى (QM.1)', 'Hospital CS rate (QM.1)'], CS, D);
+  { const st = v.stats || {}, vb = num(st.vbac), cr = num(st.csRep);
+    if (vb != null && cr != null) row(['نسبة الولادة الطبيعية بعد القيصرية (من ذوات القيصرية السابقة)', 'VBAC rate (among women with a previous CS)'], vb, vb + cr); }
   if (R.anyN) {
     const b = R.by;
     row(['نسبة القيصرية في المجموعة 1', 'CS rate in group 1'], b['1'].cs, b['1'].n);
@@ -394,7 +399,7 @@ function renderHome() {
   <main class="wrap">
     ${syncCard()}
     ${card(`${U('visits')} <span class="count">${visits.length}</span>`, list, { raw: true })}
-    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p><p class="muted small">${esc(U('version'))} 13 · 2026-12-28</p>
+    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p><p class="muted small">${esc(U('version'))} 14 · 2026-12-28</p>
       <div class="btns"><button data-act="backup">${esc(U('backup'))}</button>
       <label class="btnlike">${esc(U('restore'))}<input type="file" accept="application/json,.json" data-act-change="restore" hidden></label></div>
       <p class="muted small">${esc(U('installHint'))}</p>`)}
@@ -441,7 +446,7 @@ function renderS1() {
     <td>${inp(`robson.${g}.n`, { type: 'number', cls: 'ni' })}</td><td>${inp(`robson.${g}.cs`, { type: 'number', cls: 'ni' })}</td>
     <td class="n" data-calc="rcell" data-arg="${g}|size"></td><td class="n" data-calc="rcell" data-arg="${g}|rate"></td><td class="n" data-calc="rcell" data-arg="${g}|rel"></td></tr>`).join('');
   return card(U('statsTitle'), `<div class="g2">
-      ${[['vdTotal', 'vd'], ['vdPrimi', 'vdPrimi'], ['vdMulti', 'vdMulti'], ['instr', 'instr'], ['csTotal', 'cs'], ['csPrim', 'csPrim'], ['csRep', 'csRep'], ['csAfterVd', 'csAfterVd']]
+      ${[['vdTotal', 'vd'], ['vdPrimi', 'vdPrimi'], ['vdMulti', 'vdMulti'], ['vbac', 'vbac'], ['instr', 'instr'], ['csTotal', 'cs'], ['csPrim', 'csPrim'], ['csRep', 'csRep'], ['csAfterVd', 'csAfterVd']]
         .map(([l, k]) => field(U(l), inp(`${s}.${k}`, { type: 'number' }))).join('')}</div>
       <p class="big-num" data-calc="overall"></p>`) +
     card(U('robsonTable'), tw(`<table class="tbl robson"><thead><tr><th>${esc(U('group'))}</th><th>${esc(U('women'))}</th><th>${esc(U('cs'))}</th><th>${esc(U('size'))}</th><th>${esc(U('rate'))}</th><th>${esc(U('contrib'))}</th></tr></thead>
