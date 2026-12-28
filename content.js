@@ -164,6 +164,7 @@ const UI = {
   syncOffline: ['لا يوجد إنترنت الآن؛ ستُرفع الزيارات تلقائيًا عند الاتصال', 'Offline now; visits will sync automatically when online'],
   syncFail: ['تعذّر الرفع، سيُعاد المحاولة تلقائيًا', 'Sync failed; it will retry automatically'],
   save: ['حفظ', 'Save'],
+  version: ['الإصدار', 'Version'],
   syncKeyT: ['رمز المزامنة', 'Sync code'],
   syncKeyH: ['أدخل الرمز الذي أرسله لك المنسق مرة واحدة؛ بعدها تُرفع زياراتك تلقائيًا.', 'Enter the code the coordinator sent you, once; your visits then sync automatically.'],
   syncKeyBad: ['رمز المزامنة غير صحيح؛ أدخله مرة أخرى', 'Wrong sync code; enter it again'],

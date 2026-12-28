@@ -383,7 +383,7 @@ function renderHome() {
   <main class="wrap">
     ${syncCard()}
     ${card(`${U('visits')} <span class="count">${visits.length}</span>`, list, { raw: true })}
-    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p>
+    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p><p class="muted small">${esc(U('version'))} 12 · 2026-12-28</p>
       <div class="btns"><button data-act="backup">${esc(U('backup'))}</button>
       <label class="btnlike">${esc(U('restore'))}<input type="file" accept="application/json,.json" data-act-change="restore" hidden></label></div>
       <p class="muted small">${esc(U('installHint'))}</p>`)}
@@ -734,5 +734,14 @@ render();
 scheduleSync(3000);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {}));
+  // When a new version takes over, reload once so the new screens show straight away.
+  let hadController = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded && !document.querySelector('input:focus, textarea:focus')) { reloaded = true; saveNow(); location.reload(); }
+    hadController = true;
+  });
 }
