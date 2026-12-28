@@ -12,6 +12,12 @@ let visits = [];
 function loadVisits() {
   try { visits = JSON.parse(localStorage.getItem('mv_visits') || '[]'); } catch (e) { visits = []; }
   if (!Array.isArray(visits)) visits = [];
+  // Group 5 is now split into 5a (one previous CS) and 5b (two or more): older visits move to 5a.
+  visits.forEach(v => {
+    const r = v.robson || {};
+    if (r['5'] && !r['5a'] && !r['5b']) { r['5a'] = r['5']; delete r['5']; }
+    (v.files || []).forEach(f => { ['groupFile', 'groupSheet'].forEach(k => { if (f[k] === '5') f[k] = '5a'; }); });
+  });
 }
 let saveTimer = null;
 function saveNow() {
@@ -122,6 +128,9 @@ function robsonCalc(v) {
   const anyN = rows.some(r => r.n != null);
   rows.forEach(r => { r.size = pct(r.n, sumN); r.rate = pct(r.cs, r.n); r.rel = pct(r.cs, sumCS); });
   const by = Object.fromEntries(rows.map(r => [r.g, r]));
+  // Combined group 5 (5a + 5b) for the checks and indicators.
+  const a = by['5a'], b = by['5b'], add2 = (x, y) => x == null && y == null ? null : (x || 0) + (y || 0);
+  by['5'] = { g: '5', n: add2(a.n, b.n), cs: add2(a.cs, b.cs) };
   return { rows, by, sumN, sumCS, anyN };
 }
 
@@ -174,7 +183,9 @@ function fileLogicChecks(v, add) {
   test(['«توائم» خارج المجموعة 8', '"Twins" outside group 8'], files.filter(f => has(f, ['twins']) && grp(f) !== '8'));
   test(['«مستعرض أو مائل» خارج المجموعة 9', '"Transverse or oblique" outside group 9'], files.filter(f => has(f, ['transverse']) && grp(f) !== '9'));
   test(['«تعثر» أو «فشل تحريض» في 2b أو 4b (قيصرية قبل الطلق)', '"Arrest" or "failed induction" in 2b or 4b (CS before labour)'], files.filter(f => ['2b', '4b'].includes(grp(f)) && has(f, ['arrest1', 'arrest2', 'protracted', 'before5', 'failedind'])));
-  test(['«فشل تحريض» خارج 2a و4a', '"Failed induction" outside 2a and 4a'], files.filter(f => has(f, ['failedind']) && !['2a', '4a', '5', '10'].includes(grp(f))));
+  test(['«قيصرية سابقة واحدة» في غير 5a (أو 7–10)', '"One previous CS" outside 5a (or 7–10)'], files.filter(f => has(f, ['prevcs1']) && !['5a', '7', '8', '9', '10'].includes(grp(f)) && !['1', '2a', '2b', '3', '4a', '4b'].includes(grp(f))));
+  test(['«قيصريتان سابقتان أو أكثر» في غير 5b (أو 7–10)', '"Two or more previous CS" outside 5b (or 7–10)'], files.filter(f => has(f, ['prevcs2']) && !['5b', '7', '8', '9', '10'].includes(grp(f)) && !['1', '2a', '2b', '3', '4a', '4b'].includes(grp(f))));
+  test(['«فشل تحريض» خارج 2a و4a', '"Failed induction" outside 2a and 4a'], files.filter(f => has(f, ['failedind']) && !['2a', '4a', '5a', '5b', '10'].includes(grp(f))));
 }
 
 function checks(v) {
@@ -383,7 +394,7 @@ function renderHome() {
   <main class="wrap">
     ${syncCard()}
     ${card(`${U('visits')} <span class="count">${visits.length}</span>`, list, { raw: true })}
-    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p><p class="muted small">${esc(U('version'))} 12 · 2026-12-28</p>
+    ${card('', `<p class="muted">${esc(U(syncOn() ? 'savedSync' : 'savedLocal'))}</p><p class="muted">${esc(U('privacy'))}</p><p class="muted small">${esc(U('version'))} 13 · 2026-12-28</p>
       <div class="btns"><button data-act="backup">${esc(U('backup'))}</button>
       <label class="btnlike">${esc(U('restore'))}<input type="file" accept="application/json,.json" data-act-change="restore" hidden></label></div>
       <p class="muted small">${esc(U('installHint'))}</p>`)}
